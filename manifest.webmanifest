@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "CHRIS PRINCE – 90 DAYS PROJECT",
+  "short_name": "CHRIS PRINCE 90",
+  "description": "DISCIPLINE. CONSISTENCY. EVOLUTION.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090a",
+  "theme_color": "#09090a",
+  "categories": ["health", "sports", "lifestyle"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
