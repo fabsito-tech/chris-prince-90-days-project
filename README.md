@@ -31,7 +31,7 @@ PWA instalable y liviana para organizar una rutina progresiva de 90 días. Está
 
 La app pide permiso solo cuando la persona activa una notificación. Puede mostrar avisos con la Notifications API mientras una sesión de la app/navegador está activa. El Service Worker presenta la notificación; **no programa alarmas autónomas**. Si Android cierra Chrome o la app, el teléfono se reinicia, o el navegador suspende la página, un recordatorio puede no dispararse. No se promete funcionamiento en segundo plano.
 
-Para notificaciones fiables con la app cerrada hay que configurar un servidor/servicio Web Push externo (suscripción por dispositivo, claves VAPID, backend que programe y envíe avisos y un proceso seguro para guardar secretos). Este repositorio no incluye backend, claves, envío push ni servicios pagos.
+Para notificaciones con la app cerrada hay que configurar un servidor/servicio Web Push externo: crear claves VAPID, solicitar permiso, suscribir cada dispositivo con `PushManager.subscribe`, registrar de forma segura cada suscripción en el backend y programar allí los envíos según las preferencias. El service worker tiene un receptor básico del evento `push` con campos JSON `title` y `body`; por sí solo no suscribe ni envía nada. Mantener la clave privada solo en el servidor. Este repositorio no incluye pantalla de suscripción, backend, claves, envío push ni servicios pagos. La entrega depende del navegador y del sistema operativo.
 
 ## Datos y copia de seguridad
 
