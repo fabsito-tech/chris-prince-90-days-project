@@ -2,7 +2,7 @@
 
 **DISCIPLINE. CONSISTENCY. EVOLUTION.**
 
-PWA instalable y liviana para organizar una rutina progresiva de 90 días. Está hecha con HTML, CSS y JavaScript sin librerías externas. Los datos personales quedan en IndexedDB dentro del navegador; no se envían a servidores.
+PWA instalable y liviana para organizar una rutina progresiva de 90 días. Está hecha con HTML, CSS y JavaScript sin librerías externas. Los registros y notas personales quedan en IndexedDB dentro del navegador; no se envían al backend. Solo al activar Web Push se envían la suscripción de este dispositivo y la configuración de fechas/horarios/recordatorios necesaria para programar sus avisos.
 
 ## Funciones
 
@@ -29,13 +29,13 @@ PWA instalable y liviana para organizar una rutina progresiva de 90 días. Está
 
 ## Notificaciones y límites
 
-La app pide permiso solo cuando la persona activa una notificación. Puede mostrar avisos con la Notifications API mientras una sesión de la app/navegador está activa. El Service Worker presenta la notificación; **no programa alarmas autónomas**. Si Android cierra Chrome o la app, el teléfono se reinicia, o el navegador suspende la página, un recordatorio puede no dispararse. No se promete funcionamiento en segundo plano.
+La app pide permiso solo cuando la persona activa la suscripción de este dispositivo. Al hacerlo, crea una suscripción Web Push y envía al backend solo esa suscripción y los horarios/recordatorios configurados; los registros de entrenamiento, notas, ánimo y energía permanecen en IndexedDB. El backend Cloudflare usa una clave VAPID privada almacenada como secreto, una configuración aislada por dispositivo y un cron cada minuto que evalúa las horas en `America/Argentina/Buenos_Aires`. Se puede desactivar la suscripción desde el mismo botón.
 
-Para notificaciones con la app cerrada hay que configurar un servidor/servicio Web Push externo: crear claves VAPID, solicitar permiso, suscribir cada dispositivo con `PushManager.subscribe`, registrar de forma segura cada suscripción en el backend y programar allí los envíos según las preferencias. El service worker tiene un receptor básico del evento `push` con campos JSON `title` y `body`; por sí solo no suscribe ni envía nada. Mantener la clave privada solo en el servidor. Este repositorio no incluye pantalla de suscripción, backend, claves, envío push ni servicios pagos. La entrega depende del navegador y del sistema operativo.
+La entrega de Web Push depende de los servicios del navegador, la conexión, Android/iOS y la configuración del dispositivo; puede retrasarse o no llegar y no está garantizada. El cron es de mejor esfuerzo: Cloudflare KV no ofrece una operación atómica para deduplicación, por lo que se reduce la posibilidad de duplicados pero no se garantiza exactamente una entrega ni reintentos. No se ha validado una entrega real de push a un dispositivo; cada usuario debe instalar la PWA, aceptar el permiso y activar la suscripción en su propio dispositivo. No se agregaron servicios pagos ni se solicita una tarjeta.
 
 ## Datos y copia de seguridad
 
-- Los datos permanecen en IndexedDB de este navegador y este dispositivo; no hay cuenta ni sincronización.
+- Los registros personales permanecen en IndexedDB de este navegador y este dispositivo; no hay cuenta ni sincronización de progreso. Si activás Web Push, el backend guarda la suscripción y solo la configuración necesaria para los recordatorios de ese dispositivo.
 - En **Ajustes → Copia de seguridad**, exportá el JSON y guardalo fuera del teléfono (por ejemplo, en un equipo o almacenamiento privado).
 - Para restaurar, abrí la app en el dispositivo destino, importá el JSON y confirmá el reemplazo. No compartas el archivo: puede contener notas personales.
 - Borrar almacenamiento/datos del navegador puede borrar el progreso. Exportá una copia antes de desinstalar o limpiar Chrome.
@@ -50,5 +50,6 @@ La planificación es una guía general y no reemplaza orientación profesional. 
 - `styles.css`: interfaz adaptable oscura/dorada.
 - `app.js`: lógica, calendario, recordatorios y exportación/importación.
 - `manifest.webmanifest`: identidad, iconos y modo instalable.
-- `sw.js`: caché offline y clics de notificación.
+- `sw.js`: caché offline, receptor/clics de notificación push.
+- `worker.js`: código fuente público del backend Web Push; la clave privada vive únicamente como secreto de Cloudflare.
 - `icon-192.png`, `icon-512.png`: iconos de instalación.
