@@ -15,7 +15,7 @@ function validTime(s) { return typeof s === 'string' && /^(?:[01]\d|2[0-3]):[0-5
 function dayNumber(s) { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const n = Date.parse(`${s}T00:00:00Z`); return Number.isFinite(n) && new Date(n).toISOString().slice(0, 10) === s ? n : null; }
 function safeEndpoint(value) { try { if (typeof value !== 'string' || value.length > 2048) return null; const u = new URL(value); if (u.protocol !== 'https:' || !PUSH_HOSTS.has(u.hostname.toLowerCase()) || u.username || u.password || u.port || u.hash) return null; return u; } catch { return null; } }
 function validB64(s, bytes) { if (typeof s !== 'string' || !/^[A-Za-z0-9_-]+$/.test(s)) return false; try { return unb64u(s).length === bytes; } catch { return false; } }
-function validSubscription(s) { if (!s || typeof s !== 'object' || !safeEndpoint(s.endpoint) || !s.keys || !validB64(s.keys.p256dh, 65) || !validB64(s.keys.auth, 16)) return false; try { return unb64u(s.keys.p256dh)[0] === 4; } catch { return false; } }
+async function validSubscription(s) { if (!s || typeof s !== 'object' || !safeEndpoint(s.endpoint) || !s.keys || !validB64(s.keys.p256dh, 65) || !validB64(s.keys.auth, 16)) return false; try { const point = unb64u(s.keys.p256dh); if (point[0] !== 4) return false; await crypto.subtle.importKey('raw', point, {name: 'ECDH', namedCurve: 'P-256'}, false, []); return true; } catch { return false; } }
 function validSettings(s) {
   if (!s || typeof s !== 'object' || !dayNumber(s.startDate) || !Array.isArray(s.schedule) || s.schedule.length !== 7 || !s.reminders || !s.reminderTimes) return false;
   if (!s.schedule.every(x => x && TYPES.has(x.type))) return false;
@@ -94,7 +94,7 @@ function reminderFor(settings, parts) {
   return null;
 }
 async function sendDevice(env, key, rec, parts, keys) {
-  if (!rec?.subscription || !validSubscription(rec.subscription) || !validSettings(rec.settings)) return;
+  if (!rec?.subscription || !await validSubscription(rec.subscription) || !validSettings(rec.settings)) return;
   const item = reminderFor(rec.settings, parts); if (!item) return;
   const day = `${parts.year}-${parts.month}-${parts.day}`, [kind, body] = item;
   const version = rec.subscriptionVersion || 'legacy';
@@ -135,7 +135,7 @@ async function handler(request, env) {
     if (!validDeviceId(b?.deviceId) || !validSecret(b?.secret)) return json({error: 'invalid device credentials'}, 400, headers);
     const key = `device:${b.deviceId.toLowerCase()}`, secretHash = await digest(b.secret), old = await env.PUSH_KV.get(key, 'json');
     if (url.pathname === '/subscribe') {
-      if (!validSubscription(b.subscription) || !validSettings(b.settings)) return json({error: 'invalid subscription or settings'}, 400, headers);
+      if (!await validSubscription(b.subscription) || !validSettings(b.settings)) return json({error: 'invalid subscription or settings'}, 400, headers);
       if (old && !equalText(old.secretHash, secretHash)) return json({error: 'device authorization mismatch'}, 403, headers);
       const sameEndpoint = old?.subscription?.endpoint === b.subscription.endpoint;
       await env.PUSH_KV.put(key, JSON.stringify({secretHash, subscription: b.subscription, settings: b.settings, subscriptionVersion: sameEndpoint ? old.subscriptionVersion : crypto.randomUUID()}));
