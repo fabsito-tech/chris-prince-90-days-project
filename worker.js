@@ -108,8 +108,8 @@ async function sendDevice(env, key, rec, parts, keys) {
     else if (status >= 200 && status < 300) await env.PUSH_KV.put(marker, 'accepted', {expirationTtl: 172800});
   } catch { /* Avoid logging endpoints, IDs, or message contents. Best-effort delivery; no retry guarantee. */ }
 }
-async function scheduledRun(env) {
-  const now = new Date(), parts = localParts(now);
+async function scheduledRun(env, scheduledTime) {
+  const now = Number.isFinite(Number(scheduledTime)) ? new Date(Number(scheduledTime)) : new Date(), parts = localParts(now);
   const keys = await signingKey(env);
   let cursor;
   do {
@@ -151,5 +151,5 @@ async function handler(request, env) {
 }
 export default {
   fetch(request, env) { return handler(request, env).catch(() => json({error: 'internal'}, 500, cors(request.headers.get('Origin') || ''))); },
-  scheduled(controller, env) { return scheduledRun(env); }
+  scheduled(controller, env) { return scheduledRun(env, controller.scheduledTime); }
 };
